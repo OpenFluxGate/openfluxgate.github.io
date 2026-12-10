@@ -70,7 +70,7 @@ export const pages = [
 {
   title:'공개 데모',
   text:'2026년 11월 20일 확인 기준, 3000 포트에서는 데이터를 마스킹한 기존 Studio 데모가 운영 중입니다. Studio 0.5.0을 설치하려면 위 릴리스 파일을 사용하세요. 8080 포트에서는 별도로 운영하는 요청 제한 API 데모의 Swagger UI를 볼 수 있습니다.',
-  links:[['기존 Studio 마스킹 데모 (HTTP)',studioDemo],['요청 제한 API · Swagger UI (HTTP)',apiDemo]]
+  links:[['기존 Studio 마스킹 데모 (HTTPS)',studioDemo],['요청 제한 API · Swagger UI (HTTPS)',apiDemo]]
 },
 {title:'Audit TTL은 보존정책입니다',text:'audit 인덱스는 자동 생성을 켰을 때 생성됩니다. STUDIO_AUDIT_CREATE_INDEXES=false는 기존 TTL 인덱스를 제거하거나 만료 삭제를 중단하지 않습니다. 기존 expireAfterSeconds와 데이터 보존 승인을 먼저 확인하세요.'},
 {title:'정책 편집 시 확인',text:'빈 attributes 편집, tags 빈 배열, ACL 필드, ruleSetId와 id 조합을 포함하여 저장 전후 데이터를 비교하세요. 구버전 writer와 공유 DB를 쓰면 새 필드가 사라질 수 있습니다. UI 성공 알림만으로 호환성을 판단하지 마세요.',links:[['업그레이드 위험','/docs/upgrade/']]},
