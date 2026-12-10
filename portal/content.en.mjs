@@ -100,7 +100,7 @@ If information needed for a decision is not available in the code, ask exactly w
 {
   title:'Public demos',
   text:'On November 20, 2026, the public Studio on port 3000 was still serving the earlier demo with masked data. Use the release downloads above to install Studio 0.5.0. Port 8080 serves Swagger UI for the separate rate-limiting API demo.',
-  links:[['Studio demo with masked data (HTTP)',studioDemo],['Rate-limiting API · Swagger UI (HTTP)',apiDemo]]
+  links:[['Studio demo with masked data (HTTPS)',studioDemo],['Rate-limiting API · Swagger UI (HTTPS)',apiDemo]]
 },
 {title:'Audit TTL is a retention policy',text:'Automatic creation of audit indexes is opt-in. STUDIO_AUDIT_CREATE_INDEXES=false does not remove an existing TTL index or stop expiration-based deletion. Check the existing expireAfterSeconds value and obtain data-retention approval first.'},
 {title:'Checks when editing policies',text:'Compare data before and after saving, including empty attributes edits, an empty tags array, ACL fields and ruleSetId/id combinations. New fields may disappear when old writers share the database. A UI success notification alone does not establish compatibility.',links:[['Upgrade risks','/docs/upgrade/']]},

@@ -66,8 +66,9 @@ test('Studio downloads, versioned installation guides and existing public demos 
   const studio=await readFile(join(root,prefix+'docs/studio/index.html'),'utf8');
   assert.ok(studio.includes(prefix ? 'README.md#quick-start' : 'README.ko.md#빠른-시작'));
   assert.ok(studio.includes(prefix ? 'earlier demo with masked data' : '마스킹한 기존 Studio 데모'));
-  assert.ok(studio.includes('href="http://13.124.192.116:3000/"'));
+  assert.ok(studio.includes('href="https://studio.openfluxgate.org/"'));
   assert.ok(studio.includes('href="https://demo.openfluxgate.org/swagger-ui/index.html"'));
+  assert.ok(studio.includes(prefix ? 'Rate-limiting API · Swagger UI (HTTPS)' : '요청 제한 API · Swagger UI (HTTPS)'));
  }
 });
 
