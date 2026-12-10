@@ -2,10 +2,10 @@
 
 FluxGate documentation portal: installation, Spring integration, operations and version-specific upgrades. A documentation publication is not a FluxGate software release.
 
-- [Documentation](https://openfluxgate.github.io/)
+- [Documentation](https://openfluxgate.org/)
 - [Core v0.5.0 release](https://github.com/OpenFluxGate/fluxgate/releases/tag/v0.5.0) and [Studio v0.5.0 release](https://github.com/OpenFluxGate/fluxgate-studio/releases/tag/v0.5.0)
-- Installation guides in [Korean](https://openfluxgate.github.io/docs/start/) and [English](https://openfluxgate.github.io/en/docs/start/)
-- Studio downloads and demos in [Korean](https://openfluxgate.github.io/docs/studio/) and [English](https://openfluxgate.github.io/en/docs/studio/)
+- Installation guides in [Korean](https://openfluxgate.org/docs/start/) and [English](https://openfluxgate.org/en/docs/start/)
+- Studio downloads and demos in [Korean](https://openfluxgate.org/docs/studio/) and [English](https://openfluxgate.org/en/docs/studio/)
 
 ## Technical note animation
 

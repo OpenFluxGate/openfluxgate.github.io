@@ -1,10 +1,24 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile,readdir,stat} from 'node:fs/promises';import {join,resolve,dirname} from 'node:path';import {pages} from './content.mjs';
 const root=resolve('build');
+test('documentation indexes lead to the matching language installation guide and appear in the sitemap',async()=>{
+ const sitemap=await readFile(join(root,'sitemap.xml'),'utf8');
+ for(const [prefix,lang,title] of [['','ko','문서'],['en/','en','Documentation']]){
+  const html=await readFile(join(root,prefix+'docs/index.html'),'utf8');
+  assert.ok(html.includes('<html lang="'+lang+'">'));
+  assert.ok(html.includes('<h1>'+title+'</h1>'));
+  const main=html.match(/<main[^>]*>([\s\S]*?)<\/main>/)[1];
+  assert.ok(main.includes('href="/'+prefix+'docs/start/"'));
+  if(lang==='en')assert.doesNotMatch(html.replaceAll('한국어',''),/[가-힣]/);
+  const canonical=html.match(/rel="canonical" href="([^"]+)"/)[1];
+  assert.equal(new URL(canonical).pathname,'/'+prefix+'docs/');
+  assert.ok(sitemap.includes('<loc>'+canonical+'</loc>'));
+ }
+});
 async function files(dir){let all=[];for(const e of await readdir(dir,{withFileTypes:true})){const p=join(dir,e.name);all.push(...e.isDirectory()?await files(p):[p]);}return all;}
-test('all expected pages generated with accessible structure',async()=>{for(const p of ['index.html','404.html',...pages.map(p=>'docs/'+p.slug+'/index.html')]){const html=await readFile(join(root,p),'utf8');assert.match(html,/<html lang="ko">/);assert.match(html,/name="viewport"/);assert.equal((html.match(/<h1[ >]/g)||[]).length,1);assert.match(html,/id="main"/);assert.match(html,/aria-labelledby="search-title"/);assert.match(html,/rel="canonical"/);assert.doesNotMatch(html,/dyte|hipaa|soc compliant|statuspage|googletagmanager|algolia/i);}});
+test('all expected pages generated with accessible structure',async()=>{for(const p of ['index.html','docs/index.html','404.html',...pages.map(p=>'docs/'+p.slug+'/index.html')]){const html=await readFile(join(root,p),'utf8');assert.match(html,/<html lang="ko">/);assert.match(html,/name="viewport"/);assert.equal((html.match(/<h1[ >]/g)||[]).length,1);assert.match(html,/id="main"/);assert.match(html,/aria-labelledby="search-title"/);assert.match(html,/rel="canonical"/);assert.doesNotMatch(html,/dyte|hipaa|soc compliant|statuspage|googletagmanager|algolia/i);}});
 test('internal links and asset paths resolve, including anchors',async()=>{for(const file of (await files(root)).filter(p=>p.endsWith('.html'))){const html=await readFile(file,'utf8');for(const m of html.matchAll(/(?:href|src)="([^"]+)"/g)){const raw=m[1];if(/^https?:\/\//.test(raw))continue;const [path,hash]=raw.split('#');let target=path?(path.startsWith('/')?join(root,path):resolve(dirname(file),path)):file;if((await stat(target)).isDirectory())target=join(target,'index.html');await stat(target);if(hash){assert.match(await readFile(target,'utf8'),new RegExp('id="'+hash+'"'));}}}});
 test('search includes all pages and important terms',async()=>{const search=JSON.parse(await readFile(join(root,'search.json'),'utf8'));assert.equal(search.length,pages.length);for(const word of ['ruleSetId','rollback','rate limit'])assert.ok(search.some(p=>(p.title+' '+p.text).toLowerCase().includes(word.toLowerCase())),word);});
-test('only explicit portal files are shipped',async()=>{const output=await files(root);assert.equal(output.filter(p=>p.endsWith('.html')).length,2*(pages.length+2));assert.ok(output.every(p=>!p.includes('/modules/')&&!p.includes('/static/')));assert.equal(await readFile(join(root,'LICENSE'),'utf8'),await readFile('LICENSE','utf8'));assert.ok((await stat(join(root,'assets/style.css'))).size<40000);});
+test('only explicit portal files are shipped',async()=>{const output=await files(root);assert.equal(output.filter(p=>p.endsWith('.html')).length,2*(pages.length+3));assert.ok(output.every(p=>!p.includes('/modules/')&&!p.includes('/static/')));assert.equal(await readFile(join(root,'LICENSE'),'utf8'),await readFile('LICENSE','utf8'));assert.ok((await stat(join(root,'assets/style.css'))).size<40000);});
 test('current Maven coordinates, upgrade notes and Spring advisories are visible in both languages',async()=>{
  const {pages:english}=await import('./content.en.mjs');
  for(const locale of [pages,english]){
