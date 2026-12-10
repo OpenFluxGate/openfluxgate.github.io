@@ -1,7 +1,7 @@
 // Public 0.5.0 installation links shared by the Korean and English guides.
 export const coreRelease = 'https://github.com/OpenFluxGate/fluxgate/releases/tag/v0.5.0';
 export const coreDocs = 'https://github.com/OpenFluxGate/fluxgate/blob/v0.5.0/docs';
-export const apiDemo = 'http://13.124.192.116:8080/swagger-ui/index.html';
+export const apiDemo = 'https://demo.openfluxgate.org/swagger-ui/index.html';
 export const studioDemo = 'http://13.124.192.116:3000/';
 export const studioRelease = 'https://github.com/OpenFluxGate/fluxgate-studio/releases/tag/v0.5.0';
 export const studioSource = 'https://github.com/OpenFluxGate/fluxgate-studio/blob/v0.5.0';
