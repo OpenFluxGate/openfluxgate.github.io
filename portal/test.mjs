@@ -53,7 +53,7 @@ test('Studio downloads, versioned installation guides and existing public demos 
   assert.ok(studio.includes(prefix ? 'README.md#quick-start' : 'README.ko.md#빠른-시작'));
   assert.ok(studio.includes(prefix ? 'earlier demo with masked data' : '마스킹한 기존 Studio 데모'));
   assert.ok(studio.includes('href="http://13.124.192.116:3000/"'));
-  assert.ok(studio.includes('href="http://13.124.192.116:8080/swagger-ui/index.html"'));
+  assert.ok(studio.includes('href="https://demo.openfluxgate.org/swagger-ui/index.html"'));
  }
 });
 
