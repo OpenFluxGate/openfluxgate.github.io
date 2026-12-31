@@ -1,4 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFile,readdir,stat} from 'node:fs/promises';import {join,resolve,dirname} from 'node:path';import {pages} from './content.mjs';
+import {boot4Maven,coreVersion,studioVersion} from './release.mjs';
 const root=resolve('build');
 test('documentation indexes lead to the matching language installation guide and appear in the sitemap',async()=>{
  const sitemap=await readFile(join(root,'sitemap.xml'),'utf8');
@@ -24,64 +25,95 @@ test('current Maven coordinates, upgrade notes and Spring advisories are visible
  for(const locale of [pages,english]){
   const start=locale.find(p=>p.slug==='start');
   const recipe=start.sections.map(s=>s.code||'').join('\n');
-  assert.match(recipe,/<artifactId>fluxgate-spring-boot3-starter<\/artifactId>\n +<version>0\.5\.0<\/version>/);
-  assert.match(recipe,/io\.github\.openfluxgate:fluxgate-spring-boot3-starter:0\.5\.0/);
+  assert.ok(recipe.includes('<artifactId>fluxgate-spring-boot4-starter</artifactId>\n    <version>'+coreVersion+'</version>'));
+  assert.ok(recipe.includes('io.github.openfluxgate:fluxgate-spring-boot4-starter:'+coreVersion));
+  assert.ok(recipe.includes('<artifactId>fluxgate-testkit</artifactId>\n    <version>'+coreVersion+'</version>\n    <scope>test</scope>'));
+  assert.ok(recipe.includes('git clone --branch v'+coreVersion+' '));
   assert.match(recipe,/dependency:tree/);
   assert.match(recipe,/dependencyInsight/);
-  assert.match(JSON.stringify(start),/fluxgate-spring-boot2-starter/);
+  for(const starter of ['fluxgate-spring-boot3-starter','fluxgate-spring-boot2-starter']) assert.ok(JSON.stringify(start).includes(starter),starter);
+  const maven=JSON.stringify(start.sections.find(s=>s.code===boot4Maven));
+  for(const term of ['fluxgate-redis-ratelimiter','fluxgate-mongo-adapter','5.2.1','README.md#mongodb-driver']) assert.ok(maven.includes(term),term);
   assert.ok(start.sections.flatMap(s=>s.links||[]).some(([,url])=>url.endsWith('/releases/tag/v0.3.8')));
-  const upgrade=JSON.stringify(locale.find(p=>p.slug==='upgrade'));
-  for(const term of ['0.3.7','ACL','TTL','shared-redis-legacy-migration']) assert.ok(upgrade.includes(term),term);
+  const upgradePage=locale.find(p=>p.slug==='upgrade');
+  const oldIndex=upgradePage.sections.find(s=>(s.links||[]).some(([,url])=>url.includes('lts-mongo-identity-migration')));
+  assert.ok(oldIndex?.text.includes('unique id_1'),'unique id_1');
+  const upgrade=JSON.stringify(upgradePage);
+  for(const term of ['0.3.7','ACL','TTL','shared-redis-legacy-migration','0.5.x',coreVersion,studioVersion,'api-key-header','spring-boot-starter-aspectj','ADMIN_API_URL','STUDIO_LIVE_FINGERPRINT_SECRET','studio_minute_rollup','docker compose -p fluxgate-studio-070']) assert.ok(upgrade.includes(term),term);
   const core=JSON.stringify(locale.find(p=>p.slug==='core'));
-  for(const term of ['CVE-2016-1000027','no-remoting','knowledge.broadcom.com','release-0.5.0-readiness']) assert.ok(core.includes(term),term);
+  for(const term of ['CVE-2016-1000027','no-remoting','knowledge.broadcom.com','release-0.5.0-readiness','fluxgate-spring-boot4-starter','0.8.0']) assert.ok(core.includes(term),term);
  }
 });
 
-test('both release pages link to the published parent and all seven Maven binaries',async()=>{
- const names=['core','redis-ratelimiter','mongo-adapter','control-support','spring-boot2-starter','spring-boot3-starter','envoy-extauth'];
+test('both release pages link to the published parent, every Maven binary and the earlier releases',async()=>{
+ const names=['core','redis-ratelimiter','mongo-adapter','control-support','spring-boot4-starter','spring-boot3-starter','spring-boot2-starter','testkit','envoy-extauth'];
  const base='https://repo.maven.apache.org/maven2/io/github/openfluxgate';
+ const tag='https://github.com/OpenFluxGate/fluxgate/releases/tag/v';
  for(const prefix of ['','en/']){
   const html=await readFile(join(root,prefix+'docs/releases/index.html'),'utf8');
-  assert.ok(html.includes('href="https://github.com/OpenFluxGate/fluxgate/releases/tag/v0.5.0"'));
-  assert.ok(html.includes('href="'+base+'/fluxgate/0.5.0/fluxgate-0.5.0.pom"'));
+  for(const version of [coreVersion,'0.5.1','0.5.0','0.3.8']) assert.ok(html.includes('href="'+tag+version+'"'),version);
+  assert.ok(html.includes('href="'+base+'/fluxgate/'+coreVersion+'/fluxgate-'+coreVersion+'.pom"'));
   for(const module of names){
    const file='fluxgate-'+module;
-   assert.ok(html.includes('href="'+base+'/'+file+'/0.5.0/'+file+'-0.5.0.jar"'),file);
+   assert.ok(html.includes('href="'+base+'/'+file+'/'+coreVersion+'/'+file+'-'+coreVersion+'.jar"'),file);
   }
   const prompt=await readFile(join(root,prefix+'docs/quickstart/index.html'),'utf8');
-  assert.ok(prompt.includes('https://github.com/OpenFluxGate/fluxgate/releases/tag/v0.5.0'));
-  assert.doesNotMatch(prompt,/0\.5\.0을 이미 발행된 것으로 가정|Do not assume 0\.5\.0 has been published/);
+  assert.ok(prompt.includes(tag+coreVersion));
  }
 });
 
-test('Studio downloads, versioned installation guides and existing public demos appear in both languages',async()=>{
+test('Studio downloads, versioned installation guides and public demos appear in both languages',async()=>{
  const release='https://github.com/OpenFluxGate/fluxgate-studio/releases';
- const assets=['fluxgate-studio-admin-api-0.5.0.zip','fluxgate-studio-ui-0.5.0.zip','fluxgate-studio-0.5.0-source.tar.gz','SHA256SUMS'];
+ const assets=['fluxgate-studio-admin-api-'+studioVersion+'.zip','fluxgate-studio-ui-'+studioVersion+'.zip','fluxgate-studio-'+studioVersion+'-source.tar.gz','SHA256SUMS'];
  for(const prefix of ['','en/']){
   for(const slug of ['studio','releases']){
    const html=await readFile(join(root,prefix+'docs/'+slug+'/index.html'),'utf8');
-   assert.ok(html.includes('href="'+release+'/tag/v0.5.0"'));
-   for(const file of assets) assert.ok(html.includes('href="'+release+'/download/v0.5.0/'+file+'"'),file);
+   assert.ok(html.includes('href="'+release+'/tag/v'+studioVersion+'"'));
+   for(const file of assets) assert.ok(html.includes('href="'+release+'/download/v'+studioVersion+'/'+file+'"'),file);
+   assert.ok(html.includes('href="/'+prefix+'docs/mcp/"'));
   }
   const studio=await readFile(join(root,prefix+'docs/studio/index.html'),'utf8');
   assert.ok(studio.includes(prefix ? 'README.md#quick-start' : 'README.ko.md#빠른-시작'));
-  assert.ok(studio.includes(prefix ? 'earlier demo with masked data' : '마스킹한 기존 Studio 데모'));
+  for(const term of ['ADMIN_API_URL','STUDIO_LIVE_FINGERPRINT_SECRET','FLUXGATE_CONTROL_SECRET','README.md#production-checklist']) assert.ok(studio.includes(term),term);
+  assert.ok(studio.includes(prefix ? 'Studio demo with masked data (HTTPS)' : 'Studio 마스킹 데모 (HTTPS)'));
   assert.ok(studio.includes('href="https://studio.openfluxgate.org/"'));
   assert.ok(studio.includes('href="https://demo.openfluxgate.org/swagger-ui/index.html"'));
   assert.ok(studio.includes(prefix ? 'Rate-limiting API · Swagger UI (HTTPS)' : '요청 제한 API · Swagger UI (HTTPS)'));
  }
 });
 
+test('the MCP guide describes the released server and who saves a change in both languages',async()=>{
+ for(const prefix of ['','en/']){
+  const html=await readFile(join(root,prefix+'docs/mcp/index.html'),'utf8');
+  for(const term of ['0.7.0','0.7.1','STUDIO_CONSOLE_URL','docker-compose.mcp.yml','claude mcp add ','codex mcp add ','Keycloak 26.2']) assert.ok(html.includes(term),term);
+  assert.ok(html.includes('/fluxgate-studio/blob/v'+studioVersion+'/fluxgate-studio-mcp/README'));
+  assert.ok(html.includes(prefix ? 'The MCP server saves nothing.' : 'MCP 서버는 아무것도 저장하지 않습니다.'));
+  assert.doesNotMatch(html,/설계 제안|proposal/i);
+ }
+});
+
 test('the home and shared navigation point to the current release in both languages',async()=>{
  for(const prefix of ['','en/']){
   const home=await readFile(join(root,prefix+'index.html'),'utf8');
-  assert.ok(home.includes(prefix ? 'Core and Studio 0.5.0' : 'Core와 Studio 0.5.0'));
-  assert.match(home,/fluxgate-spring-boot3-starter:0\.5\.0/);
+  assert.ok(home.includes('<strong>Core '+coreVersion+' · Studio '+studioVersion+'</strong>'));
+  assert.ok(home.includes('fluxgate-spring-boot4-starter:'+coreVersion));
   assert.doesNotMatch(home,/<video|<iframe|REQUEST LIFECYCLE|트래픽은 흐르게/);
-  for(const path of ['index.html',...pages.map(p=>'docs/'+p.slug+'/index.html')]){
+  for(const path of ['index.html','docs/index.html',...pages.map(p=>'docs/'+p.slug+'/index.html')]){
    const html=await readFile(join(root,prefix+path),'utf8');
-   assert.match(html,/<strong>Core 0\.5\.0<\/strong>/);
-   assert.doesNotMatch(html,/0\.5\.0은 (검증 중|미출시)|0\.5\.0 is (under validation|unreleased|a development and validation track)/);
+   assert.ok(html.includes('<strong>Core '+coreVersion+'</strong><span>Studio '+studioVersion+'</span>'),path);
+  }
+ }
+});
+
+test('installation examples use the current version and guides do not offer an older one',async()=>{
+ for(const prefix of ['','en/']){
+  for(const path of ['index.html','docs/index.html',...pages.map(p=>'docs/'+p.slug+'/index.html')]){
+   const html=await readFile(join(root,prefix+path),'utf8');
+   for(const m of html.matchAll(/fluxgate-[a-z0-9-]+:(\d+\.\d+\.\d+)|&lt;version&gt;(\d+\.\d+\.\d+)&lt;/g)) assert.equal(m[1]||m[2],coreVersion,path);
+   for(const [,version] of html.matchAll(/repo\.maven\.apache\.org\/maven2\/io\/github\/openfluxgate\/[a-z0-9-]+\/([^/]+)\//g)) assert.equal(version,coreVersion,path);
+   for(const [,version] of html.matchAll(/fluxgate-studio\/releases\/download\/v([^/]+)\//g)) assert.equal(version,studioVersion,path);
+   // Upgrade notes and release history may name older versions.
+   if(!/docs\/(core|studio|upgrade|releases)\//.test(path)) assert.doesNotMatch(html,/0\.5\.[01]/,path);
   }
  }
 });
@@ -91,9 +123,9 @@ test('paper explainer retains poster fallback and prompt setup safety boundaries
 
 test('English documents have complete matching sections and localized navigation',async()=>{
  const {pages:english}=await import('./content.en.mjs'); assert.deepEqual(english.map(p=>p.slug),pages.map(p=>p.slug));
- for(const [i,p] of english.entries()){assert.equal(p.sections.length,pages[i].sections.length,p.slug);const html=await readFile(join(root,'en/docs/'+p.slug+'/index.html'),'utf8');assert.match(html,/<html lang="en">/);assert.doesNotMatch(html.replaceAll('한국어',''),/[가-힣]/);assert.match(html,/href="\/docs\//);assert.match(html,/id="theme-select"/);assert.match(html,/hreflang="ko"/);}
+ for(const [i,p] of english.entries()){assert.equal(p.sections.length,pages[i].sections.length,p.slug);const html=await readFile(join(root,'en/docs/'+p.slug+'/index.html'),'utf8');assert.match(html,/<html lang="en">/);assert.doesNotMatch(html.replaceAll('한국어',''),/[가-힣]/);for(const [,label] of html.matchAll(/<a [^>]*href="https:\/\/github\.com\/OpenFluxGate\/fluxgate-studio\/releases(?:\/tag\/[^"]*)?"[^>]*>(.*?)<\/a>/g))assert.match(label,/Korean/,p.slug);assert.match(html,/href="\/docs\//);assert.match(html,/id="theme-select"/);assert.match(html,/hreflang="ko"/);}
  const index=JSON.parse(await readFile(join(root,'en/search.json'),'utf8'));assert.equal(index.length,english.length);assert.ok(index.every(p=>p.url.startsWith('/en/docs/')));
- const home=await readFile(join(root,'en/index.html'),'utf8');assert.doesNotMatch(home.replaceAll('한국어',''),/[가-힣]/);assert.match(home,/50K TPS/);assert.match(home,/fluxgate-spring-boot3-starter:0\.5\.0/);
+ const home=await readFile(join(root,'en/index.html'),'utf8');assert.doesNotMatch(home.replaceAll('한국어',''),/[가-힣]/);assert.match(home,/50K TPS/);assert.ok(home.includes('fluxgate-spring-boot4-starter:'+coreVersion));
 });
 test('theme preference follows system, persists explicit choice and handles storage changes',async()=>{
  const {runInNewContext}=await import('node:vm');const js=await readFile('portal/assets/app.js','utf8');const theme=js.slice(js.indexOf('const themeSelect='));

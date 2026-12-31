@@ -3,9 +3,10 @@
 FluxGate documentation portal: installation, Spring integration, operations and version-specific upgrades. A documentation publication is not a FluxGate software release.
 
 - [Documentation](https://openfluxgate.org/)
-- [Core v0.5.0 release](https://github.com/OpenFluxGate/fluxgate/releases/tag/v0.5.0) and [Studio v0.5.0 release](https://github.com/OpenFluxGate/fluxgate-studio/releases/tag/v0.5.0)
+- [Core v0.7.0 release](https://github.com/OpenFluxGate/fluxgate/releases/tag/v0.7.0) and [Studio v0.7.1 release](https://github.com/OpenFluxGate/fluxgate-studio/releases/tag/v0.7.1)
 - Installation guides in [Korean](https://openfluxgate.org/docs/start/) and [English](https://openfluxgate.org/en/docs/start/)
 - Studio downloads and demos in [Korean](https://openfluxgate.org/docs/studio/) and [English](https://openfluxgate.org/en/docs/studio/)
+- Connecting AI apps to Studio (MCP) in [Korean](https://openfluxgate.org/docs/mcp/) and [English](https://openfluxgate.org/en/docs/mcp/)
 
 ## Technical note animation
 
@@ -24,7 +25,7 @@ npm test
 npm start
 ```
 
-Open http://127.0.0.1:4173. Edit `portal/content.mjs`, `portal/build.mjs`, and `portal/assets/`. Only explicitly generated files are published in `build/`. Legacy `docs`, `src`, `static`, `modules`, configuration and unrelated contributions remain in source for provenance but are not included in the portal build. No third-party analytics, remote font, chatbot or search service is loaded.
+Open http://127.0.0.1:4173. Edit `portal/content.mjs`, `portal/content.en.mjs`, `portal/build.mjs`, and `portal/assets/`. The current versions and download links are in `portal/release.mjs`. Only explicitly generated files are published in `build/`. Legacy `docs`, `src`, `static`, `modules`, configuration and unrelated contributions remain in source for provenance but are not included in the portal build. No third-party analytics, remote font, chatbot or search service is loaded.
 
 ## Review and publication
 
@@ -32,7 +33,7 @@ PR checks build the portal, check internal links and content safety, and upload 
 
 ## Content policy
 
-Source versions, published artifacts and production deployments are distinct. Core v0.5.0 is published on GitHub and Maven Central, including both Spring Boot starters. Applications using the legacy Boot 2.7 stack should review their runtime dependencies against the [release’s Spring dependency notice](https://github.com/OpenFluxGate/fluxgate/blob/v0.5.0/docs/release-0.5.0-readiness.md#spring-dependency-notice). Do not turn an example or passing unit test into a production-safety claim. Update release status with primary-source evidence.
+Source versions, published artifacts and production deployments are distinct. Core v0.7.0 is published on GitHub and Maven Central, including the starters for Spring Boot 4, 3.5 and 2.7. Applications using the legacy Boot 2.7 stack should review their runtime dependencies against the [Spring dependency notice](https://github.com/OpenFluxGate/fluxgate/blob/v0.7.0/docs/release-0.5.0-readiness.md#spring-dependency-notice). Do not turn an example or passing unit test into a production-safety claim. Update release status with primary-source evidence.
 
 ## Attribution
 
