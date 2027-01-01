@@ -5,7 +5,31 @@ async function search(){const query=input.value.trim().toLocaleLowerCase();resul
 function open(){if(!dialog.open)dialog.showModal();input.focus();search();}
 document.querySelector('#search-open').addEventListener('click',open);document.querySelector('#search-close').addEventListener('click',()=>dialog.close());input.addEventListener('input',search);
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&dialog.open){e.preventDefault();dialog.close();return;}if(e.key==='/'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!document.activeElement.isContentEditable){e.preventDefault();open();}});
-for(const button of document.querySelectorAll('.copy-code'))button.addEventListener('click',async()=>{const box=button.closest('.code-wrap');try{await navigator.clipboard.writeText(box.querySelector('code').textContent);box.querySelector('.copy-status').textContent=t('코드를 복사했습니다.','Code copied.');}catch{box.querySelector('.copy-status').textContent=t('복사할 수 없습니다. 코드를 선택하여 직접 복사해 주세요.','Copy failed. Select the code and copy it manually.');}});
+for(const button of document.querySelectorAll('.code-wrap:not([data-copied]) .copy-code'))button.addEventListener('click',async()=>{const box=button.closest('.code-wrap');try{await navigator.clipboard.writeText(box.querySelector('code').textContent);box.querySelector('.copy-status').textContent=t('코드를 복사했습니다.','Code copied.');}catch{box.querySelector('.copy-status').textContent=t('복사할 수 없습니다. 코드를 선택하여 직접 복사해 주세요.','Copy failed. Select the code and copy it manually.');}});
+
+// The quick start prompt tells what to do next. When the browser refuses to copy, the prompt is selected for a manual copy.
+const quickStart=document.querySelector('.code-wrap[data-copied]');
+if(quickStart){
+  const prompt=quickStart.querySelector('pre'),text=prompt.querySelector('code'),message=quickStart.querySelector('.copy-status');
+  let timer;
+  const copyPrompt=async()=>{
+    clearTimeout(timer);
+    const repeated=message.textContent!=='';
+    message.textContent='';
+    let state='copied';
+    try{await navigator.clipboard.writeText(text.textContent);}catch{state='failed';}
+    quickStart.dataset.state=state;
+    const tell=()=>{message.textContent=quickStart.dataset[state];};
+    // A short pause makes screen readers announce the same message again.
+    if(repeated)setTimeout(tell,100);else tell();
+    if(state==='copied'){timer=setTimeout(()=>delete quickStart.dataset.state,2500);return;}
+    prompt.focus({preventScroll:true});
+    getSelection().selectAllChildren(text);
+    // Bring the message and the start of the selection back into view.
+    if(message.parentElement.getBoundingClientRect().top<0||prompt.getBoundingClientRect().top>innerHeight-160)quickStart.scrollIntoView({block:'start'});
+  };
+  for(const button of quickStart.querySelectorAll('.copy-code'))button.addEventListener('click',copyPrompt);
+}
 
 
 const paper=document.querySelector('#paper-animation'),paperToggle=document.querySelector('#paper-toggle'),paperStatus=document.querySelector('#paper-status');

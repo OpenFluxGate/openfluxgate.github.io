@@ -45,6 +45,80 @@ test('current Maven coordinates, upgrade notes and Spring advisories are visible
  }
 });
 
+test('the installation guide opens with the same agent prompt in both languages and keeps the manual steps',async()=>{
+ const {pages:english}=await import('./content.en.mjs');
+ const prompts=[];
+ for(const [prefix,locale] of [['',pages],['en/',english]]){
+  const agent=locale.find(p=>p.slug==='start').agent;
+  const html=await readFile(join(root,prefix+'docs/start/index.html'),'utf8');
+  const order=['class="lead"','id="agent-quick-start"','class="article-meta"','id="section-0"'].map(part=>html.indexOf(part));
+  assert.ok(order.every((at,i)=>at>(i?order[i-1]:0)),prefix+' order '+order);
+  const block=html.slice(order[1],order[2]);
+  // Narrow screens show the link next to the button and a second button after the prompt.
+  assert.equal(block.match(/href="#section-0"/g).length,2);
+  assert.equal(block.match(/class="copy-code"/g).length,2);
+  assert.ok(block.includes('href="/'+prefix+'docs/quickstart/"'));
+  assert.match(block,/class="copy-status" role="status"/);
+  assert.match(html.slice(order[3]),/<\/section>/);
+  // The text a reader copies is the source text, character for character.
+  const shown=block.match(/<code>([\s\S]*?)<\/code>/)[1].replace(/<[^>]+>/g,'').replaceAll('&#39;',"'").replaceAll('&quot;','"').replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&');
+  assert.equal(shown,agent.prompt);
+  const lines=agent.prompt.split('\n');
+  assert.ok(lines.length<=25,String(lines.length));
+  for(const line of lines) assert.equal(line,line.trimEnd());
+  const search=JSON.parse(await readFile(join(root,prefix+'search.json'),'utf8'));
+  for(const words of ['Claude Code','Gemini CLI']) assert.ok(search.find(p=>p.url.endsWith('/docs/start/')).text.includes(words),words);
+  for(const other of locale.filter(p=>p.slug!=='start')) assert.ok(!(await readFile(join(root,prefix+'docs/'+other.slug+'/index.html'),'utf8')).includes('agent-quick-start'),other.slug);
+  prompts.push(agent.prompt);
+ }
+ const [korean,translated]=prompts;
+ // Same steps and the same names, versions and status codes in both languages.
+ const shape=text=>text.split('\n').map(line=>line.match(/^(?:\d\. |- | {3})?/)[0]||(line?'text':''));
+ assert.deepEqual(shape(translated),shape(korean));
+ const names=text=>[...text.replaceAll('/en/docs/','/docs/').replaceAll('README.ko.md','README.md').matchAll(/https:\S+|fluxgate-[a-z0-9-]+|io\.github\.openfluxgate|FluxGate|Redis|MongoDB|@Configuration|Java 11|Retry-After|WebFlux|README|\/api\/hello|GET|HEAD|\b(?:200|429)\b|\d+\.\d+(?:\.\d+)?/g)].map(m=>m[0]).sort();
+ assert.deepEqual(names(translated),names(korean));
+ for(const text of prompts){
+  assert.ok(text.includes('https://raw.githubusercontent.com/OpenFluxGate/fluxgate/v'+coreVersion+'/README'));
+  for(const starter of ['boot4','boot3','boot2']) assert.ok(text.includes('fluxgate-spring-'+starter+'-starter'),starter);
+  for(const [,version] of text.matchAll(/(\d+\.\d+\.\d+)/g)) assert.equal(version,coreVersion);
+ }
+});
+
+test('copying the agent prompt reports success, and a failure selects the prompt instead',async()=>{
+ const {runInNewContext}=await import('node:vm');const js=await readFile('portal/assets/app.js','utf8');
+ const from=js.indexOf('const quickStart=');const snippet=js.slice(from,js.indexOf('\n}\n',from)+3);
+ const run=async(write,{before='',row=100,start=200}={})=>{
+  const calls=[],timers=[],clicks=[];
+  const code={textContent:'prompt text'};
+  const message={textContent:before,parentElement:{getBoundingClientRect:()=>({top:row})}};
+  const pre={querySelector:()=>code,focus:()=>calls.push('focus'),getBoundingClientRect:()=>({top:start})};
+  const button={addEventListener:(event,handler)=>clicks.push(handler)};
+  const box={dataset:{copied:'Copied.',failed:'Selected.'},querySelector:name=>name==='pre'?pre:message,querySelectorAll:()=>[button,button],scrollIntoView:()=>calls.push('scroll')};
+  runInNewContext(snippet,{document:{querySelector:()=>box},navigator:{clipboard:{writeText:write}},getSelection:()=>({selectAllChildren:node=>calls.push(node===code?'select':'other')}),innerHeight:800,setTimeout:task=>timers.push(task),clearTimeout:()=>{}});
+  assert.equal(clicks.length,2);await clicks[1]();
+  // After a second copy the message is gone for a moment, so the same words are announced again.
+  if(before){assert.equal(message.textContent,'');timers.shift()();}
+  return {message:message.textContent,state:box.dataset.state,calls,later:()=>{timers.shift()();return box.dataset.state;}};
+ };
+ const written=[];const ok=await run(async text=>written.push(text));
+ assert.deepEqual([written[0],ok.message,ok.state,ok.calls.length],['prompt text','Copied.','copied',0]);assert.equal(ok.later(),undefined);
+ assert.equal((await run(async()=>{},{before:'Copied.'})).message,'Copied.');
+ const refuse=async()=>{throw new Error('denied');};
+ const denied=await run(refuse);assert.deepEqual([denied.message,denied.state,...denied.calls],['Selected.','failed','focus','select']);
+ // The message or the selection is out of view, so the block scrolls back to its start.
+ for(const place of [{row:-900},{start:700}]) assert.deepEqual((await run(refuse,place)).calls,['focus','select','scroll']);
+});
+
+test('other code blocks keep their own copy messages',async()=>{
+ const {runInNewContext}=await import('node:vm');const js=await readFile('portal/assets/app.js','utf8');
+ const from=js.indexOf("for(const button of document.querySelectorAll('.code-wrap:not([data-copied]) .copy-code'))");assert.ok(from>0);
+ const run=async write=>{let click;const message={textContent:''};const box={querySelector:name=>name==='code'?{textContent:'code'}:message};
+  runInNewContext(js.slice(from,js.indexOf('\n',from)),{document:{querySelectorAll:()=>[{closest:()=>box,addEventListener:(event,handler)=>click=handler}]},navigator:{clipboard:{writeText:write}},t:(ko,en)=>en});
+  await click();return message.textContent;};
+ assert.equal(await run(async()=>{}),'Code copied.');
+ assert.match(await run(async()=>{throw new Error('denied');}),/^Copy failed/);
+});
+
 test('both release pages link to the published parent, every Maven binary and the earlier releases',async()=>{
  const names=['core','redis-ratelimiter','mongo-adapter','control-support','spring-boot4-starter','spring-boot3-starter','spring-boot2-starter','testkit','envoy-extauth'];
  const base='https://repo.maven.apache.org/maven2/io/github/openfluxgate';

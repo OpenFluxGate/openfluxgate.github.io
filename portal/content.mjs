@@ -1,11 +1,45 @@
 // New FluxGate content, independent of the inherited template.
-import {apiDemo, boot4Gradle, boot4Maven, cloneCore, composeSetup, coreDocs, coreRelease, coreSource,
-  coreTree, mavenFiles, mcpCompose, mcpConnect, studioDemo, studioFiles, studioRelease, studioSource,
+import {apiDemo, boot4Gradle, boot4Maven, cloneCore, composeSetup, coreDocs, coreRaw, coreRelease, coreSource,
+  coreTree, coreVersion, mavenFiles, mcpCompose, mcpConnect, studioDemo, studioFiles, studioRelease, studioSource,
   testkitMaven} from './release.mjs';
 
 export const pages = [
 {"slug": "quickstart", "label": "프롬프트 퀵 가이드", "eyebrow": "ASSISTED SETUP", "title": "프롬프트로 적용을 준비하기", "intro": "코딩 도우미에게 프로젝트의 실제 버전과 설정을 읽게 한 뒤 최소 변경과 검증을 요청합니다. FluxGate 자체의 자연어 설정 기능은 아닙니다.", "sections": [{"title": "사용 전 준비", "list": ["적용할 애플리케이션 저장소를 코딩 도우미에서 엽니다. 현재 실행 모듈과 대상 환경을 지정하세요.", "아래 프롬프트는 검토와 로컬 수정·테스트 요청입니다. 자동 설치나 배포 완료를 보장하지 않습니다.", "신규 도입에는 0.7.0 릴리스의 스타터와 샘플을 사용하세요. 0.5.x에서 올릴 때는 릴리스 노트의 확인 항목을, 0.3.x에서 올릴 때는 공유 Redis 카운터와 MongoDB writer의 전환 계획을 먼저 확인하세요."]}, {"title": "복사해서 사용할 프롬프트", "code": "이 프로젝트에 FluxGate를 안전하게 적용하거나 업데이트해 주세요.\n\n1. 먼저 변경하지 말고 저장소의 README/AGENTS.md와 실제 빌드 설정을 읽어\n   JDK, Spring Boot, FluxGate, Redis 클라이언트의 현재 버전과 실행 모듈을 보고하세요.\n   신규 도입인지, 0.5.x나 0.3.x에서 0.7.0으로 올리는 작업인지 구분하세요.\n2. https://github.com/OpenFluxGate/fluxgate/releases/tag/v0.7.0 에서 릴리스와 좌표를,\n   https://github.com/OpenFluxGate/fluxgate/blob/v0.7.0/docs/release-0.7.0.ko.md 에서 올리는 방법을 확인하세요.\n   앱의 Boot 버전(4.0~4.2, 3.5, 2.7)에 맞는 스타터 하나를 고르고 사용하는 FluxGate 모듈을 모두 0.7.0으로 맞추세요.\n   0.5.x에서 올릴 때는 올리는 방법에 적힌 확인 항목을 이 프로젝트의 설정과 코드에서 점검하세요.\n   0.3.x에서 올릴 때는 Redis 0.3.8 고정도 확인하세요. 기존 writer 중지, 복원 시험,\n   카운터·ACL 전환과 롤백 계획을 마련한 뒤 의존성 변경을 제안하세요.\n3. 신규 통합이면 선택한 발행 버전의 공식 샘플과 소스에서 설정 키·빈·API를\n   확인한 뒤 최소 변경안을 제시하세요. 존재하지 않는 설정을 추측하지 마세요.\n   Boot 2에는 Spring 6를 억지로 혼합하지 말고 잔여 보안 위험을 구분하세요.\n   Boot 2 스타터는 0.8.0에서 없어지므로 Boot 4로 옮길 계획도 함께 보고하세요.\n4. Redis 주소·계정은 기존 환경변수/비밀 관리 체계를 사용하세요.\n   토큰·암호·실제 회원정보를 코드, 로그, 프롬프트에 넣지 마세요.\n   합성 데이터와 격리된 테스트 Redis만 사용하세요.\n5. 서비스별 키 namespace와 TTL을 확인하고 내장 provider에 SCAN 권한이\n   필요한지 점검하세요. KEYS fallback, 전체 공용 Redis 삭제, 운영 ACL 변경,\n   자동 데이터 이관은 하지 마세요.\n6. 실제 설정과 코드에 맞춰 동일 키의 허용·한도 초과·refill 회복·명시적 reset,\n   Redis 오류 시 fail-open/fail-closed 정책을 검증하세요.\n   애플리케이션이 HTTP 통합이라면 기대 429와 실제 응답을 확인하세요.\n7. 수정 diff, 실행한 명령, 통과/실패/미실행 검사, 남은 위험과 롤백 절차를 보고하세요.\n   의존성 검사 실패를 숨기거나 보안 게이트를 낮추지 마세요.\n   별도 승인 없이 커밋 푸시·머지·배포·운영 데이터 변경을 하지 마세요.\n\n판단에 필요한 정보가 코드에서 확인되지 않으면 정확히 어떤 값이 필요한지 질문하세요."}, {"title": "결과를 확인하는 방법", "list": ["최종 의존성 트리에서 선택한 스타터와 사용 중인 FluxGate 모듈이 모두 0.7.0인지 확인합니다. 0.3.7, 0.5.x 또는 Redis 0.3.8 고정이 남아 있는지 확인하세요.", "설정 키·클래스·빈 이름이 실제 선택 버전의 코드에 존재하는지 근거 파일을 받습니다.", "통과한 테스트의 명령·환경과 실행하지 못한 검사를 구분해 받습니다.", "기능 호환성 테스트와 보안 검사 결과를 별도로 확인하고 승인한 배포 경로를 사용합니다."]}, {"title": "관련 문서", "links": [["Maven / Gradle 적용 방법", "/docs/start/"], ["Spring Boot 지원과 보안 경계", "/docs/core/"], ["운영 체크리스트", "/docs/operations/"], ["Core v0.7.0 릴리스", coreRelease]]}]},
-{slug:'start', label:'시작하기', eyebrow:'GET STARTED', title:'첫 번째 정책부터, 차근차근.', intro:'설치 명령보다 먼저 사용할 버전과 실행 경로를 선택하세요. 로컬 실험과 운영 적용은 다른 단계입니다.', sections:[
+{slug:'start', label:'시작하기', eyebrow:'GET STARTED', title:'첫 번째 정책부터, 차근차근.', intro:'설치 명령보다 먼저 사용할 버전과 실행 경로를 선택하세요. 로컬 실험과 운영 적용은 다른 단계입니다.',
+agent:{
+  title:'AI 에이전트용 Quick Start 프롬프트',
+  text:'Spring Boot 4, 3.5, 2.7 MVC\u00a0앱에 FluxGate를 추가하고, Redis나 MongoDB\u00a0없이 GET 엔드포인트 하나의 요청 수를 제한해 아래 결과를 테스트로 확인합니다. Claude\u00a0Code, Codex, Cursor, Gemini\u00a0CLI 같은 에이전트에 붙여\u00a0넣으세요.',
+  results:[['1~5번째 요청','200'],['6번째 요청','429'],['2초 뒤','200']],
+  skip:'직접 설치하기',
+  hint:'붙여 넣기 전에 내용을 읽어 보세요.',
+  copy:'프롬프트 복사',
+  copied:'복사했습니다. 에이전트에 붙여 넣으세요.',
+  failed:'자동으로 복사하지 못했습니다. 프롬프트를 선택해 두었으니 길게 누르거나 Ctrl+C, Mac은 ⌘C로 복사하세요.',
+  label:'프롬프트',
+  prompt:`이 Spring Boot 프로젝트에 FluxGate ${coreVersion}을 추가하고, 첫 429까지 테스트로 확인해 주세요.
+
+1. 빌드 파일에서 빌드 도구와 Java, Spring Boot 버전을 확인하세요.
+2. 아래 문서를 요약이 아니라 원문으로 읽고, 속성과 클래스 이름, 명령은 기억이 아니라 문서에서 가져오세요.
+   ${coreRaw}/README.ko.md
+   https://openfluxgate.org/docs/start/
+3. 버전에 맞는 스타터 하나만 io.github.openfluxgate 그룹의 ${coreVersion}으로 추가하세요.
+   Boot 4.0~4.2: fluxgate-spring-boot4-starter
+   Boot 3.5: fluxgate-spring-boot3-starter
+   Boot 2.7, Java 11 이상: fluxgate-spring-boot2-starter (deprecated)
+4. README 빠른 시작의 인메모리 경로 A를 따르되, 필터와 규칙은 새 @Configuration 클래스에 두세요. 운영 프로필이 있으면 이 클래스와 fluxgate 설정이 거기서는 켜지지 않게 하세요.
+5. 기존 GET 엔드포인트 하나만(HEAD 포함) 제한하세요. 한도는 README의 1분에 5회가 아니라 IP마다 10초에 5회입니다. GET 엔드포인트가 없으면 README의 /api/hello를 추가하세요.
+6. 자동 테스트를 추가하고 전체 테스트를 실행하세요. 1~5번째 요청은 200, 6번째는 429, Retry-After만큼 기다린 뒤에는 다시 200이어야 합니다. 다른 엔드포인트는 제한되지 않아야 합니다.
+
+지킬 것
+- 위에 맞는 스타터가 없거나, WebFlux로 실행되는 앱이거나, 이미 FluxGate가 있거나, 문서를 열 수 없으면 바꾸지 말고 멈춰서 알려 주세요.
+- Redis, MongoDB 모듈은 FluxGate가 그 저장소를 쓸 때만 같은 버전으로 추가하세요. 이번에는 필요 없습니다.
+- 운영 설정, 공유 Redis와 MongoDB, 기존 테스트, 보안 설정은 바꾸지 마세요. 운영 프로필로 앱이나 테스트를 실행하지도 마세요.
+- 비밀값은 파일에 쓰거나 출력하지 마세요. 커밋과 push도 하지 마세요.
+- 끝나면 제한한 엔드포인트, 바꾼 파일, 테스트 명령과 결과, 확인하지 못한 것을 알려 주세요.
+- 이 제한이 운영에도 적용되는지, 운영 전에 정할 것(실제 한도, 프록시 뒤의 클라이언트 IP, 여러 인스턴스)도 알려 주세요.`,
+  more:['에이전트가 끝내면 변경 내용을 검토하고 직접 커밋하세요. 이미 FluxGate를 쓰고 있다면','프롬프트 퀵 가이드','를 보세요.']
+},
+sections:[
 {title:'01. 버전 확인', text:'FluxGate Core v0.7.0은 GitHub와 Maven Central에 발행됐습니다. groupId는 io.github.openfluxgate입니다. 0.5.x에서는 확인할 항목을 점검한 뒤 인스턴스를 차례로 재시작하면 됩니다. 0.3.x에서 올릴 때는 기존 writer와 Redis 카운터 전환을 먼저 계획하세요.', links:[['Core v0.7.0 릴리스',coreRelease],['0.7.0 파일 목록','/docs/releases/'],['이전 버전에서 올리기','/docs/upgrade/']]},
 {title:'02. 실행 경로 선택', text:'Spring 앱에는 사용하는 Boot 버전에 맞는 스타터 하나를 추가합니다. 프록시에서 요청을 제한하려면 Envoy 외부 인가 서비스를, 정책을 관리하려면 Studio UI와 Admin API를 사용하세요.',links:[['Core / Spring','/docs/core/'],['Envoy','/docs/envoy/'],['Studio 설치 및 데모','/docs/studio/']]},
 {
