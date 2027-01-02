@@ -1,6 +1,6 @@
 // English counterpart of content.mjs. Release status and verification limits are preserved.
-import {apiDemo, boot4Gradle, boot4Maven, cloneCore, composeSetup, coreDocs, coreRelease, coreSource,
-  coreTree, mavenFiles, mcpCompose, mcpConnect, studioDemo, studioFiles, studioRelease, studioSource,
+import {apiDemo, boot4Gradle, boot4Maven, cloneCore, composeSetup, coreDocs, coreRaw, coreRelease, coreSource,
+  coreTree, coreVersion, mavenFiles, mcpCompose, mcpConnect, studioDemo, studioFiles, studioRelease, studioSource,
   testkitMaven} from './release.mjs';
 
 export const pages = [
@@ -38,7 +38,41 @@ If information needed for a decision is not available in the code, ask exactly w
 {title:'How to review the result',list:['Check that the selected starter and every FluxGate module resolve to 0.7.0. Look for remaining 0.3.7 or 0.5.x pins or a Redis 0.3.8 override.','Request source-file evidence that the configuration keys, classes and bean names exist in the selected version.','Distinguish the commands and environments of passing tests from checks that could not be run.','Review functional compatibility tests separately from security results, and use an approved deployment path.']},
 {title:'Related documentation',links:[['Maven / Gradle instructions','/docs/start/'],['Spring Boot support and security boundaries','/docs/core/'],['Operations checklist','/docs/operations/'],['Core v0.7.0 release',coreRelease]]}
 ]},
-{slug:'start',label:'Getting started',eyebrow:'GET STARTED',title:'Start with your first policy.',intro:'Choose the version and integration path before running installation commands. Local experimentation and production rollout are separate stages.',sections:[
+{slug:'start',label:'Getting started',eyebrow:'GET STARTED',title:'Start with your first policy.',intro:'Choose the version and integration path before running installation commands. Local experimentation and production rollout are separate stages.',
+agent:{
+  title:'Quick start prompt for AI agents',
+  text:'It adds FluxGate to your Spring Boot 4, 3.5 or 2.7 MVC app, rate-limits one GET endpoint without Redis or MongoDB and tests it as shown below. Paste it into an agent like Claude\u00a0Code, Codex, Cursor or Gemini\u00a0CLI.',
+  results:[['Requests 1 to 5','200'],['Request 6','429'],['2 seconds later','200']],
+  skip:'Install it yourself',
+  hint:'Read it before you paste it.',
+  copy:'Copy prompt',
+  copied:'Copied. Paste it into your agent.',
+  failed:'Could not copy automatically. The prompt is selected, so press Ctrl+C (⌘C on Mac) or touch and hold it to copy.',
+  label:'Prompt',
+  prompt:`Add FluxGate ${coreVersion} to this Spring Boot app and confirm the first 429 with a test.
+
+1. Find the build tool and the Java and Spring Boot versions in the build files.
+2. Read the full text of these pages, not a summary. Take property names, class names and commands from them, not from memory.
+   ${coreRaw}/README.md
+   https://openfluxgate.org/en/docs/start/
+3. Add the one starter that matches, from group io.github.openfluxgate at ${coreVersion}:
+   Boot 4.0 to 4.2: fluxgate-spring-boot4-starter
+   Boot 3.5: fluxgate-spring-boot3-starter
+   Boot 2.7 on Java 11 or later: fluxgate-spring-boot2-starter (deprecated)
+4. Follow the in-memory Path A in the README Quick Start, but put the filter and the rules in a new @Configuration class. If there is a production profile, keep this class and the fluxgate settings inactive in it.
+5. Limit only one existing GET endpoint, HEAD included. The limit is 5 requests per 10 seconds for each IP, not the README's 5 per minute. If there is no GET endpoint, add the README's /api/hello.
+6. Add an automated test and run the whole test suite. Requests 1 to 5 must return 200, request 6 must return 429, and after the Retry-After delay the next request must return 200 again. Other endpoints must stay unlimited.
+
+Rules
+- Change nothing, stop and tell me if no starter above fits, the app runs on WebFlux, FluxGate is already there or a page cannot be opened.
+- Add the Redis or MongoDB module only when FluxGate uses that store, at the same version. This task needs neither.
+- Do not change production settings, a shared Redis or MongoDB, existing tests or security settings. Do not run the app or a test with the production profile.
+- Do not write secrets to files or print them. Do not commit or push.
+- At the end, tell me the endpoint you limited, the files you changed, the test command and its result, and what you could not verify.
+- Also tell me whether this limit applies in production, and what to decide before production: the real limit, the client IP behind a proxy and more than one instance.`,
+  more:['When it finishes, review the changes and commit them yourself. If you already use FluxGate, see the','prompt quick guide','.']
+},
+sections:[
 {title:'01. Check the version',text:'FluxGate Core v0.7.0 is available on GitHub and Maven Central under group io.github.openfluxgate. From 0.5.x, go through a few checks and then restart your instances one after another. If you use 0.3.x, plan the writer and Redis counter cutover before upgrading.',links:[['Core v0.7.0 release',coreRelease],['0.7.0 downloads','/docs/releases/'],['Upgrading from an earlier version','/docs/upgrade/']]},
 {title:'02. Choose an integration path',text:'For a Spring application, select one starter matching your Boot version. To limit requests at the proxy, use the Envoy external authorization service. To manage policies, use the Studio UI and Admin API.',links:[['Core / Spring','/docs/core/'],['Envoy','/docs/envoy/'],['Studio installation and demos','/docs/studio/']]},
 {

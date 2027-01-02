@@ -9,6 +9,7 @@ export const coreRelease = coreRepo + '/releases/tag/v' + coreVersion;
 export const coreSource = coreRepo + '/blob/v' + coreVersion;
 export const coreTree = coreRepo + '/tree/v' + coreVersion;
 export const coreDocs = coreSource + '/docs';
+export const coreRaw = 'https://raw.githubusercontent.com/OpenFluxGate/fluxgate/v' + coreVersion;
 export const apiDemo = 'https://demo.openfluxgate.org/swagger-ui/index.html';
 export const studioDemo = 'https://studio.openfluxgate.org/';
 export const studioRelease = studioRepo + '/releases/tag/v' + studioVersion;
